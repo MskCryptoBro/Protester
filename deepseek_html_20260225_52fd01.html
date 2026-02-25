@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>মুক্ত আলাপ - নিরাপদ চ্যাট সিস্টেম</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 10px;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 900px;
+            height: 95vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Auth Section Styles */
+        .auth-section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .auth-section.hidden {
+            display: none;
+        }
+
+        .auth-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .auth-tab.active {
+            background: white;
+            color: #4a2b7a;
+        }
+
+        .auth-form {
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: white;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            outline: none;
+            transition: transform 0.3s;
+        }
+
+        .form-group input:focus {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 15px;
+            background: white;
+            color: #4a2b7a;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .error-message {
+            color: #ff4444;
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .info-text {
+            color: rgba(255,255,255,0.8);
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        /* Chat Section Styles */
+        .chat-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-header {
+            background: #4a2b7a;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h1 {
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .current-user {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        .users-sidebar {
+            background: #f5f5f5;
+            padding: 15px;
+            border-right: 1px solid #ddd;
+            width: 200px;
+            position: absolute;
+            left: 0;
+            top: 70px;
+            bottom: 80px;
+            overflow-y: auto;
+            transition: all 0.3s;
+        }
+
+        .users-sidebar h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1em;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #4a2b7a;
+        }
+
+        .user-list {
+            list-style: none;
+        }
+
+        .user-list li {
+            padding: 8px 10px;
+            margin-bottom: 5px;
+            background: white;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .user-list li:hover {
+            background: #e0e0e0;
+            transform: translateX(5px);
+        }
+
+        .user-list li.active {
+            background: #4a2b7a;
+            color: white;
+        }
+
+        .user-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-online {
+            background: #4CAF50;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-left: 200px;
+            margin-bottom: 80px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            position: relative;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .my-message {
+            background: #4a2b7a;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+
+        .other-message {
+            background: white;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .private-message {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+
+        .message-info {
+            font-size: 0.75em;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .my-message .message-info {
+            color: rgba(255,255,255,0.9);
+        }
+
+        .other-message .message-info {
+            color: #666;
+        }
+
+        .username {
+            font-weight: bold;
+        }
+
+        .private-badge {
+            background: #ffc107;
+            color: #333;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            margin-left: 5px;
+        }
+
+        .timestamp {
+            font-size: 0.7em;
+        }
+
+        .message-text {
+            line-height: 1.4;
+            font-size: 0.95em;
+        }
+
+        .input-area {
+            background: white;
+            padding: 15px 20px;
+            border-top: 1px solid #ddd;
+            position: absolute;
+            bottom: 0;
+            left: 200px;
+            right: 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 0.95em;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #4a2b7a;
+            box-shadow: 0 0 10px rgba(74,43,122,0.2);
+        }
+
+        .send-btn {
+            padding: 12px 25px;
+            background: #4a2b7a;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.95em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #5d3a9a;
+            transform: scale(1.05);
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chat-with-info {
+            background: #e8e8e8;
+            padding: 8px 15px;
+            margin-left: 200px;
+            font-size: 0.9em;
+            color: #333;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .connection-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .disconnected {
+            background: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Authentication Section -->
+        <div id="authSection" class="auth-section">
+            <div class="auth-container">
+                <div class="auth-tabs">
+                    <button id="loginTab" class="auth-tab active">লগইন</button>
+                    <button id="signupTab" class="auth-tab">সাইনআপ</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="loginForm" class="auth-form active">
+                    <div class="form-group">
+                        <label>ইউজারনেম</label>
+                        <input type="text" id="loginUsername" placeholder="আপনার ইউজারনেম দিন">
+                    </div>
+                    <div class="form-group">
+                        <label>পাসওয়ার্ড</label>
+                        <input type="password" id="loginPassword" placeholder="আপনার পাসওয়ার্ড দিন">
+                    </div>
+                    <button id="loginBtn" class="auth-btn">লগইন করুন</button>
+                    <div id="loginError" class="error-message"></div>
+                </div>
+
+                <!-- Signup Form -->
+                <div id="signupForm" class="auth-form">
+                    <div class="form-group">
+                        <label>ইউজারনেম</label>
+                        <input type="text" id="signupUsername" placeholder="একটি ইউজারনেম নির্বাচন করুন">
+                    </div>
+                    <div class="form-group">
+                        <label>পাসওয়ার্ড</label>
+                        <input type="password" id="signupPassword" placeholder="একটি পাসওয়ার্ড দিন">
+                    </div>
+                    <div class="form-group">
+                        <label>পাসওয়ার্ড নিশ্চিত করুন</label>
+                        <input type="password" id="signupConfirmPassword" placeholder="আবার পাসওয়ার্ড দিন">
+                    </div>
+                    <button id="signupBtn" class="auth-btn">অ্যাকাউন্ট তৈরি করুন</button>
+                    <div id="signupError" class="error-message"></div>
+                </div>
+
+                <div class="info-text">
+                    🔒 কোনো ইমেইল বা ফোন নম্বর লাগবে না<br>
+                    শুধু ইউজারনেম ও পাসওয়ার্ড দিয়েই অ্যাকাউন্ট
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Section -->
+        <div id="chatSection" class="chat-section" style="display: none;">
+            <div class="chat-header">
+                <h1>
+                    <span>💬 মুক্ত আলাপ</span>
+                    <span id="connectionStatus" class="connection-status disconnected">বিচ্ছিন্ন</span>
+                </h1>
+                <div class="user-info">
+                    <span class="current-user" id="currentUsername"></span>
+                    <button id="logoutBtn" class="logout-btn">লগআউট</button>
+                </div>
+            </div>
+
+            <!-- Online Users Sidebar -->
+            <div class="users-sidebar">
+                <h3>📱 অনলাইন ব্যবহারকারী</h3>
+                <ul id="userList" class="user-list">
+                    <!-- Users will be added here -->
+                </ul>
+            </div>
+
+            <!-- Current Chat Info -->
+            <div id="chatWithInfo" class="chat-with-info">
+                👥 সাধারণ চ্যাট (সবাই দেখতে পাবে)
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatContainer" class="chat-container">
+                <!-- Messages will appear here -->
+            </div>
+
+            <!-- Message Input -->
+            <div class="input-area">
+                <input type="text" id="messageInput" class="message-input" placeholder="আপনার বার্তা লিখুন... (@username দিয়ে প্রাইভেট মেসেজ)" autocomplete="off">
+                <button id="sendBtn" class="send-btn">পাঠান</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SecureChatSystem {
+            constructor() {
+                this.currentUser = null;
+                this.users = {};
+                this.onlineUsers = {};
+                this.messages = [];
+                this.selectedUser = null;
+                this.init();
+            }
+
+            init() {
+                this.cacheDOM();
+                this.bindEvents();
+                this.loadUsers();
+                this.setupBroadcastChannel();
+                this.checkSavedSession();
+            }
+
+            cacheDOM() {
+                // Auth elements
+                this.authSection = document.getElementById('authSection');
+                this.chatSection = document.getElementById('chatSection');
+                this.loginTab = document.getElementById('loginTab');
+                this.signupTab = document.getElementById('signupTab');
+                this.loginForm = document.getElementById('loginForm');
+                this.signupForm = document.getElementById('signupForm');
+                
+                // Login elements
+                this.loginUsername = document.getElementById('loginUsername');
+                this.loginPassword = document.getElementById('loginPassword');
+                this.loginBtn = document.getElementById('loginBtn');
+                this.loginError = document.getElementById('loginError');
+                
+                // Signup elements
+                this.signupUsername = document.getElementById('signupUsername');
+                this.signupPassword = document.getElementById('signupPassword');
+                this.signupConfirmPassword = document.getElementById('signupConfirmPassword');
+                this.signupBtn = document.getElementById('signupBtn');
+                this.signupError = document.getElementById('signupError');
+                
+                // Chat elements
+                this.currentUsernameSpan = document.getElementById('currentUsername');
+                this.userList = document.getElementById('userList');
+                this.chatContainer = document.getElementById('chatContainer');
+                this.messageInput = document.getElementById('messageInput');
+                this.sendBtn = document.getElementById('sendBtn');
+                this.logoutBtn = document.getElementById('logoutBtn');
+                this.connectionStatus = document.getElementById('connectionStatus');
+                this.chatWithInfo = document.getElementById('chatWithInfo');
+            }
+
+            bindEvents() {
+                // Tab switching
+                this.loginTab.addEventListener('click', () => this.switchAuthTab('login'));
+                this.signupTab.addEventListener('click', () => this.switchAuthTab('signup'));
+                
+                // Auth actions
+                this.loginBtn.addEventListener('click', () => this.login());
+                this.signupBtn.addEventListener('click', () => this.signup());
+                
+                // Chat actions
+                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.sendMessage();
+                });
+                
+                this.logoutBtn.addEventListener('click', () => this.logout());
+                
+                // Enter key for forms
+                this.loginPassword.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.login();
+                });
+                
+                this.signupConfirmPassword.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.signup();
+                });
+            }
+
+            switchAuthTab(tab) {
+                if (tab === 'login') {
+                    this.loginTab.classList.add('active');
+                    this.signupTab.classList.remove('active');
+                    this.loginForm.classList.add('active');
+                    this.signupForm.classList.remove('active');
+                } else {
+                    this.signupTab.classList.add('active');
+                    this.loginTab.classList.remove('active');
+                    this.signupForm.classList.add('active');
+                    this.loginForm.classList.remove('active');
+                }
+            }
+
+            loadUsers() {
+                // Load users from localStorage
+                const storedUsers = localStorage.getItem('chatUsers');
+                if (storedUsers) {
+                    this.users = JSON.parse(storedUsers);
+                } else {
+                    // Create some demo users
+                    this.users = {
+                        'রাহাত': { password: '123', created: Date.now() },
+                        'নিশাত': { password: '123', created: Date.now() },
+                        'স্বাধীন': { password: '123', created: Date.now() }
+                    };
+                    this.saveUsers();
+                }
+            }
+
+            saveUsers() {
+                localStorage.setItem('chatUsers', JSON.stringify(this.users));
+            }
+
+            checkSavedSession() {
+                const savedSession = localStorage.getItem('currentSession');
+                if (savedSession) {
+                    const session = JSON.parse(savedSession);
+                    const expiry = session.expiry || 0;
+                    
+                    if (expiry > Date.now()) {
+                        this.currentUser = session.username;
+                        this.showChat();
+                        this.updateOnlineStatus('online');
+                    } else {
+                        localStorage.removeItem('currentSession');
+                    }
+                }
+            }
+
+            login() {
+                const username = this.loginUsername.value.trim();
+                const password = this.loginPassword.value.trim();
+
+                if (!username || !password) {
+                    this.showError('login', 'ইউজারনেম এবং পাসওয়ার্ড দিন');
+                    return;
+                }
+
+                if (this.users[username] && this.users[username].password === password) {
+                    this.currentUser = username;
+                    
+                    // Save session (24 hour expiry)
+                    const session = {
+                        username: username,
+                        expiry: Date.now() + (24 * 60 * 60 * 1000)
+                    };
+                    localStorage.setItem('currentSession', JSON.stringify(session));
+                    
+                    this.showChat();
+                    this.updateOnlineStatus('online');
+                    
+                    // Clear login form
+                    this.loginUsername.value = '';
+                    this.loginPassword.value = '';
+                    this.loginError.classList.remove('show');
+                } else {
+                    this.showError('login', 'ভুল ইউজারনেম বা পাসওয়ার্ড');
+                }
+            }
+
+            signup() {
+                const username = this.signupUsername.value.trim();
+                const password = this.signupPassword.value.trim();
+                const confirmPassword = this.signupConfirmPassword.value.trim();
+
+                // Validation
+                if (!username || !password || !confirmPassword) {
+                    this.showError('signup', 'সব ফিল্ড পূরণ করুন');
+                    return;
+                }
+
+                if (password !== confirmPassword) {
+                    this.showError('signup', 'পাসওয়ার্ড মিলছে না');
+                    return;
+                }
+
+                if (password.length < 3) {
+                    this.showError('signup', 'পাসওয়ার্ড কমপক্ষে ৩ অক্ষরের হতে হবে');
+                    return;
+                }
+
+                if (this.users[username]) {
+                    this.showError('signup', 'এই ইউজারনেম ইতিমধ্যে নেওয়া হয়েছে');
+                    return;
+                }
+
+                // Create new user
+                this.users[username] = {
+                    password: password,
+                    created: Date.now()
+                };
+                this.saveUsers();
+
+                // Auto login
+                this.currentUser = username;
+                
+                // Save session
+                const session = {
+                    username: username,
+                    expiry: Date.now() + (24 * 60 * 60 * 1000)
+                };
+                localStorage.setItem('currentSession', JSON.stringify(session));
+                
+                this.showChat();
+                this.updateOnlineStatus('online');
+                
+                // Clear signup form
+                this.signupUsername.value = '';
+                this.signupPassword.value = '';
+                this.signupConfirmPassword.value = '';
+                this.signupError.classList.remove('show');
+            }
+
+            logout() {
+                this.updateOnlineStatus('offline');
+                this.currentUser = null;
+                localStorage.removeItem('currentSession');
+                this.chatSection.style.display = 'none';
+                this.authSection.classList.remove('hidden');
+                
+                // Clear chat
+                this.chatContainer.innerHTML = '';
+                this.onlineUsers = {};
+            }
+
+            showChat() {
+                this.authSection.classList.add('hidden');
+                this.chatSection.style.display = 'flex';
+                this.currentUsernameSpan.textContent = this.currentUser;
+                
+                // Add welcome message
+                this.addSystemMessage('স্বাগতম ' + this.currentUser + '! আপনি এখন চ্যাট করতে পারেন।');
+            }
+
+            setupBroadcastChannel() {
+                this.channel = new BroadcastChannel('secure_chat');
+                this.channel.onmessage = (event) => {
+                    this.handleIncomingData(event.data);
+                };
+
+                // Update connection status
+                this.connectionStatus.textContent = 'সংযুক্ত';
+                this.connectionStatus.classList.add('connected');
+                this.connectionStatus.classList.remove('disconnected');
+            }
+
+            handleIncomingData(data) {
+                switch(data.type) {
+                    case 'message':
+                        this.handleIncomingMessage(data);
+                        break;
+                    case 'status':
+                        this.handleUserStatus(data);
+                        break;
+                    case 'typing':
+                        // Handle typing indicator
+                        break;
+                }
+            }
+
+            handleIncomingMessage(data) {
+                // Check if it's for me or public
+                if (data.private) {
+                    if (data.to === this.currentUser || data.from === this.currentUser) {
+                        this.addMessage(data, data.from === this.currentUser);
+                    }
+                } else {
+                    this.addMessage(data, data.from === this.currentUser);
+                }
+            }
+
+            handleUserStatus(data) {
+                if (data.username !== this.currentUser) {
+                    if (data.status === 'online') {
+                        this.onlineUsers[data.username] = true;
+                    } else {
+                        delete this.onlineUsers[data.username];
+                    }
+                    this.updateUserList();
+                }
+            }
+
+            updateOnlineStatus(status) {
+                if (this.currentUser) {
+                    const statusData = {
+                        type: 'status',
+                        username: this.currentUser,
+                        status: status,
+                        timestamp: Date.now()
+                    };
+                    this.channel.postMessage(statusData);
+                    
+                    if (status === 'online') {
+                        this.onlineUsers[this.currentUser] = true;
+                        
+                        // Broadcast online status to others
+                        setTimeout(() => {
+                            this.updateUserList();
+                        }, 500);
+                    }
+                }
+            }
+
+            updateUserList() {
+                let userHtml = '';
+                
+                // Add all online users except current user
+                Object.keys(this.onlineUsers).forEach(username => {
+                    if (username !== this.currentUser) {
+                        const isActive = this.selectedUser === username;
+                        userHtml += `
+                            <li onclick="chatSystem.selectUser('${username}')" class="${isActive ? 'active' : ''}">
+                                <span class="user-status status-online"></span>
+                                ${username}
+                                ${isActive ? ' ✓' : ''}
+                            </li>
+                        `;
+                    }
+                });
+                
+                // Add "All Users" option
+                userHtml = `
+                    <li onclick="chatSystem.selectUser(null)" class="${!this.selectedUser ? 'active' : ''}">
+                        <span class="user-status status-online"></span>
+                        👥 সবার সাথে
+                        ${!this.selectedUser ? ' ✓' : ''}
+                    </li>
+                ` + userHtml;
+                
+                this.userList.innerHTML = userHtml || '<li style="color:#666;">কেউ অনলাইনে নেই</li>';
+            }
+
+            selectUser(username) {
+                this.selectedUser = username;
+                this.updateUserList();
+                
+                if (username) {
+                    this.chatWithInfo.innerHTML = `💌 প্রাইভেট চ্যাট: <strong>${username}</strong> (শুধু আপনারা দেখবেন)`;
+                } else {
+                    this.chatWithInfo.innerHTML = '👥 সাধারণ চ্যাট (সবাই দেখতে পাবে)';
+                }
+            }
+
+            sendMessage() {
+                const text = this.messageInput.value.trim();
+                if (!text || !this.currentUser) return;
+
+                const isPrivate = text.startsWith('@');
+                let to = null;
+                let messageText = text;
+
+                if (isPrivate) {
+                    const parts = text.split(' ');
+                    const mention = parts[0].substring(1); // Remove @
+                    
+                    if (this.onlineUsers[mention]) {
+                        to = mention;
+                        messageText = parts.slice(1).join(' ');
+                    } else {
+                        this.addSystemMessage('ব্যবহারকারী ' + mention + ' অনলাইনে নেই');
+                        this.messageInput.value = '';
+                        return;
+                    }
+                } else if (this.selectedUser) {
+                    to = this.selectedUser;
+                }
+
+                const message = {
+                    type: 'message',
+                    from: this.currentUser,
+                    to: to,
+                    text: messageText,
+                    private: !!to,
+                    timestamp: new Date().toLocaleTimeString(),
+                    id: Date.now() + Math.random().toString(36)
+                };
+
+                // Add to UI
+                this.addMessage(message, true);
+                
+                // Send via broadcast
+                this.channel.postMessage(message);
+                
+                // Clear input
+                this.messageInput.value = '';
+            }
+
+            addMessage(message, isOwn = false) {
+                const messageDiv = document.createElement('div');
+                
+                let messageClass = `message ${isOwn ? 'my-message' : 'other-message'}`;
+                if (message.private) {
+                    messageClass += ' private-message';
+                }
+                
+                messageDiv.className = messageClass;
+                
+                const privateBadge = message.private ? '<span class="private-badge">🔒 প্রাইভেট</span>' : '';
+                
+                const messageHTML = `
+                    <div class="message-info">
+                        <span class="username">
+                            ${message.from} ${privateBadge}
+                        </span>
+                        <span class="timestamp">${message.timestamp}</span>
+                    </div>
+                    <div class="message-text">${this.escapeHtml(message.text)}</div>
+                `;
+                
+                messageDiv.innerHTML = messageHTML;
+                this.chatContainer.appendChild(messageDiv);
+                this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
+            }
+
+            addSystemMessage(text) {
+                const messageDiv = document.createElement('div');
+                messageDiv.style.cssText = `
+                    text-align: center;
+                    color: #666;
+                    font-size: 0.85em;
+                    margin: 10px 0;
+                    background: #e8e8e8;
+                    padding: 8px;
+                    border-radius: 5px;
+                `;
+                messageDiv.textContent = text;
+                this.chatContainer.appendChild(messageDiv);
+                this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            showError(form, message) {
+                if (form === 'login') {
+                    this.loginError.textContent = message;
+                    this.loginError.classList.add('show');
+                } else {
+                    this.signupError.textContent = message;
+                    this.signupError.classList.add('show');
+                }
+                
+                // Auto hide after 3 seconds
+                setTimeout(() => {
+                    this.loginError.classList.remove('show');
+                    this.signupError.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Initialize the chat system
+        const chatSystem = new SecureChatSystem();
+        window.chatSystem = chatSystem; // For onclick handlers
+    </script>
+</body>
+</html>
